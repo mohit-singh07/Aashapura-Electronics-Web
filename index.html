@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aashapura Electrics &amp; Electronics — Product Catalogue</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#catalogue-main">Skip to catalogue</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AE</span>
+          <div>
+            <h1 class="shop-name">Aashapura Electrics &amp; Electronics</h1>
+            <p class="shop-tagline">Fans, TVs, Speakers &amp; Home Electrical Appliances</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="cart-summary-btn"
+          class="cart-pill"
+          aria-live="polite"
+          aria-label="Inquiry and cart item count: 0 items"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7V5a3 3 0 0 1 6 0v2" />
+          </svg>
+          <span>Inquiry / Cart</span>
+          <span id="header-cart-count" class="cart-badge">0</span>
+        </button>
+      </div>
+
+      <div class="header-controls">
+        <div class="search-wrapper">
+          <label for="search-input" class="sr-only">Search products</label>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search fans, TVs, speakers, irons, or specs..."
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            class="clear-search-btn"
+            aria-label="Clear search"
+            hidden
+          >
+            &times;
+          </button>
+        </div>
+
+        <nav class="category-filters" aria-label="Product categories">
+          <button type="button" class="filter-btn is-active" data-category="All" aria-pressed="true">
+            All
+          </button>
+          <button type="button" class="filter-btn" data-category="Fans" aria-pressed="false">
+            Fans
+          </button>
+          <button type="button" class="filter-btn" data-category="TV" aria-pressed="false">
+            TV
+          </button>
+          <button type="button" class="filter-btn" data-category="Speakers" aria-pressed="false">
+            Speakers
+          </button>
+          <button type="button" class="filter-btn" data-category="Appliances" aria-pressed="false">
+            Appliances
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="catalogue-main" class="container main-content">
+    <div class="catalogue-toolbar">
+      <p id="results-status" class="results-status" aria-live="polite">
+        Showing 8 of 8 products
+      </p>
+    </div>
+
+    <section aria-label="Product catalogue">
+      <div id="product-grid" class="product-grid"></div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title">No matching products found</p>
+        <p class="empty-subtitle">Try adjusting your search term or selecting a different category.</p>
+        <button type="button" id="reset-filters-btn" class="btn btn-secondary">
+          Reset Filters
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Aashapura Electrics &amp; Electronics. All rights reserved.</p>
+      <p class="footer-note">Select any item to view full specifications and add to your inquiry list.</p>
+    </div>
+  </footer>
+
+  <!-- Product Details Modal -->
+  <div
+    id="product-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    aria-describedby="modal-description"
+    hidden
+  >
+    <div class="modal-dialog" role="document">
+      <button
+        type="button"
+        id="modal-close-btn"
+        class="modal-close-btn"
+        aria-label="Close product details"
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+
+      <div class="modal-layout">
+        <div class="modal-media">
+          <img id="modal-image" src="" alt="" />
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-meta">
+            <span id="modal-category" class="category-tag"></span>
+            <span id="modal-sku" class="modal-sku"></span>
+          </div>
+
+          <h2 id="modal-title" class="modal-title"></h2>
+          <p id="modal-price" class="modal-price"></p>
+
+          <p id="modal-description" class="modal-description"></p>
+
+          <ul id="modal-highlights" class="modal-highlights"></ul>
+
+          <div class="modal-cart-panel">
+            <div class="counter-row">
+              <span class="counter-label" id="qty-label">Quantity</span>
+              <div class="qty-stepper" role="group" aria-labelledby="qty-label">
+                <button
+                  type="button"
+                  id="qty-decrease-btn"
+                  class="qty-btn"
+                  aria-label="Decrease quantity"
+                >
+                  &minus;
+                </button>
+                <span id="qty-value" class="qty-value" aria-live="polite">1</span>
+                <button
+                  type="button"
+                  id="qty-increase-btn"
+                  class="qty-btn"
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <button type="button" id="add-to-cart-btn" class="btn btn-primary btn-full">
+              Add to Inquiry / Cart
+            </button>
+
+            <div class="modal-cart-status" aria-live="polite">
+              <span id="modal-item-in-cart">0 of this item in inquiry / cart</span>
+              <span class="dot-sep" aria-hidden="true">&bull;</span>
+              <span id="modal-total-in-cart">Total: 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inquiry / Cart Summary Modal -->
+  <div
+    id="cart-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cart-modal-title"
+    hidden
+  >
+    <div class="modal-dialog modal-dialog--compact" role="document">
+      <button
+        type="button"
+        id="cart-modal-close-btn"
+        class="modal-close-btn"
+        aria-label="Close inquiry and cart summary"
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+
+      <div class="cart-modal-content">
+        <h2 id="cart-modal-title" class="modal-title">Inquiry / Cart Summary</h2>
+        <p class="cart-modal-subtitle">Review your selected items and quantities.</p>
+
+        <ul id="cart-items-list" class="cart-items-list"></ul>
+
+        <div id="cart-empty-msg" class="cart-empty-msg">
+          Your inquiry / cart list is currently empty. Select any product to add items.
+        </div>
+
+        <div class="cart-modal-footer">
+          <div class="cart-total-row">
+            <span>Total Items: <strong id="cart-summary-qty">0</strong></span>
+            <span>Estimated Total: <strong id="cart-summary-total">&#8377;0</strong></span>
+          </div>
+          <div class="cart-modal-actions">
+            <button type="button" id="clear-cart-btn" class="btn btn-secondary">
+              Clear All
+            </button>
+            <button type="button" id="cart-done-btn" class="btn btn-primary">
+              Continue Browsing
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
