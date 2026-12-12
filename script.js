@@ -7,6 +7,9 @@
     getProductImage
   } = window.AppSupabase;
 
+  const supabase = getClient();
+  const GUEST_CART_KEY = "aashapura_guest_cart_v1";
+
   // State
   const state = {
     products: [],
@@ -16,10 +19,17 @@
     activeCategory: "All",
     activeProductId: null,
     modalQuantity: 1,
+    session: null,
+    profileName: "",
     cart: new Map() // productId (number) -> quantity
   };
 
   // DOM References
+  const headerLoginLink = document.getElementById("header-login-link");
+  const headerUserPill = document.getElementById("header-user-pill");
+  const headerAdminPortalLink = document.getElementById("header-admin-portal-link");
+  const headerSignoutBtn = document.getElementById("header-signout-btn");
+
   const productGrid = document.getElementById("product-grid");
   const catalogueLoading = document.getElementById("catalogue-loading");
   const catalogueError = document.getElementById("catalogue-error");
@@ -55,6 +65,7 @@
   // Cart Summary Modal Elements
   const cartModal = document.getElementById("cart-modal");
   const cartModalCloseBtn = document.getElementById("cart-modal-close-btn");
+  const cartSyncStatus = document.getElementById("cart-sync-status");
   const cartItemsList = document.getElementById("cart-items-list");
   const cartEmptyMsg = document.getElementById("cart-empty-msg");
   const cartSummaryQty = document.getElementById("cart-summary-qty");
@@ -64,6 +75,227 @@
 
   let lastFocusedElement = null;
   let confirmFeedbackTimer = null;
+
+  function isAdminUser(user) {
+    return Boolean(user && user.app_metadata && user.app_metadata.role === "admin");
+  }
+
+  function readGuestCart() {
+    const map = new Map();
+    try {
+      const raw = window.localStorage.getItem(GUEST_CART_KEY);
+      if (!raw) return map;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        for (const [key, val] of Object.entries(parsed)) {
+          const id = Number(key);
+          const qty = Number(val);
+          if (Number.isInteger(id) && id > 0 && Number.isInteger(qty) && qty > 0) {
+            map.set(id, Math.min(qty, 99));
+          }
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return map;
+  }
+
+  function writeGuestCart(cartMap) {
+    try {
+      const obj = {};
+      for (const [id, qty] of cartMap.entries()) {
+        if (qty > 0) obj[String(id)] = qty;
+      }
+      window.localStorage.setItem(GUEST_CART_KEY, JSON.stringify(obj));
+    } catch {
+      // Ignore storage write errors
+    }
+  }
+
+  function clearGuestCartStorage() {
+    try {
+      window.localStorage.removeItem(GUEST_CART_KEY);
+    } catch {
+      // Ignore storage clear errors
+    }
+  }
+
+  function updateCartSyncStatusUI() {
+    cartSyncStatus.innerHTML = "";
+    const user = state.session && state.session.user;
+
+    if (user) {
+      const label = state.profileName || user.email || "your account";
+      cartSyncStatus.textContent = `Saved to your account (${label}).`;
+      cartSyncStatus.className = "cart-sync-status is-synced";
+      return;
+    }
+
+    cartSyncStatus.className = "cart-sync-status";
+    const prefix = document.createTextNode("Guest cart on this device. ");
+    const loginLink = document.createElement("a");
+    loginLink.href = "login.html";
+    loginLink.textContent = "Log in or Sign up";
+    const suffix = document.createTextNode(" to save your cart to your account.");
+    cartSyncStatus.append(prefix, loginLink, suffix);
+  }
+
+  function updateHeaderAuthUI() {
+    const user = state.session && state.session.user;
+
+    if (!user) {
+      headerLoginLink.hidden = false;
+      headerUserPill.hidden = true;
+      headerUserPill.textContent = "";
+      headerAdminPortalLink.hidden = true;
+      headerSignoutBtn.hidden = true;
+      updateCartSyncStatusUI();
+      return;
+    }
+
+    headerLoginLink.hidden = true;
+    headerSignoutBtn.hidden = false;
+
+    if (isAdminUser(user)) {
+      headerUserPill.hidden = true;
+      headerAdminPortalLink.hidden = false;
+    } else {
+      const displayLabel = state.profileName || user.email || "Client";
+      headerUserPill.textContent = displayLabel;
+      headerUserPill.title = user.email || displayLabel;
+      headerUserPill.hidden = false;
+      headerAdminPortalLink.hidden = true;
+    }
+
+    updateCartSyncStatusUI();
+  }
+
+  async function loadUserProfileAndCart(session) {
+    const user = session && session.user;
+    if (!user) {
+      state.profileName = "";
+      state.cart = readGuestCart();
+      updateHeaderAuthUI();
+      updateHeaderCartUI();
+      renderProducts();
+      return;
+    }
+
+    // Load display name from profile / user metadata
+    const metaName = (user.user_metadata && user.user_metadata.full_name) || "";
+    state.profileName = metaName;
+
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profile && profile.full_name) {
+        state.profileName = profile.full_name;
+      }
+    } catch {
+      // Fallback to metadata/email
+    }
+
+    // Load saved cart items from Supabase and merge any guest items
+    try {
+      const guestItems = readGuestCart();
+
+      const { data: savedRows, error } = await supabase
+        .from("cart_items")
+        .select("product_id, quantity")
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      const mergedMap = new Map();
+      (savedRows || []).forEach((row) => {
+        const pid = Number(row.product_id);
+        const qty = Number(row.quantity);
+        if (pid > 0 && qty > 0) {
+          mergedMap.set(pid, Math.min(qty, 99));
+        }
+      });
+
+      if (guestItems.size > 0) {
+        const upserts = [];
+        for (const [pid, guestQty] of guestItems.entries()) {
+          const validProduct = state.products.length === 0 || state.products.some((p) => p.id === pid);
+          if (!validProduct) continue;
+
+          const nextQty = Math.min((mergedMap.get(pid) || 0) + guestQty, 99);
+          mergedMap.set(pid, nextQty);
+          upserts.push({
+            user_id: user.id,
+            product_id: pid,
+            quantity: nextQty
+          });
+        }
+
+        if (upserts.length > 0) {
+          await supabase
+            .from("cart_items")
+            .upsert(upserts, { onConflict: "user_id,product_id" });
+        }
+        clearGuestCartStorage();
+      }
+
+      state.cart = mergedMap;
+    } catch {
+      // Keep current map if offline
+    }
+
+    updateHeaderAuthUI();
+    updateHeaderCartUI();
+    updateModalCartStatus();
+    renderProducts();
+    if (!cartModal.hidden) {
+      renderCartModal();
+    }
+  }
+
+  async function persistCartItem(productId, quantity) {
+    const user = state.session && state.session.user;
+    if (!user) {
+      writeGuestCart(state.cart);
+      return;
+    }
+
+    if (quantity <= 0) {
+      await supabase
+        .from("cart_items")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("product_id", productId);
+    } else {
+      await supabase
+        .from("cart_items")
+        .upsert(
+          {
+            user_id: user.id,
+            product_id: productId,
+            quantity: Math.min(quantity, 99)
+          },
+          { onConflict: "user_id,product_id" }
+        );
+    }
+  }
+
+  async function persistClearCart() {
+    const user = state.session && state.session.user;
+    if (!user) {
+      clearGuestCartStorage();
+      return;
+    }
+
+    await supabase
+      .from("cart_items")
+      .delete()
+      .eq("user_id", user.id);
+  }
 
   function getTotalCartItems() {
     let total = 0;
@@ -201,7 +433,6 @@
     renderProducts();
 
     try {
-      const supabase = getClient();
       const { data, error } = await supabase
         .from("products")
         .select("id, sku, title, category, price, description, highlights, image_url, created_at")
@@ -223,6 +454,9 @@
     } finally {
       state.isLoading = false;
       renderProducts();
+      if (!cartModal.hidden) {
+        renderCartModal();
+      }
     }
   }
 
@@ -304,12 +538,13 @@
     addToCartBtn.textContent = "Add to Inquiry / Cart";
   }
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (state.activeProductId === null) return;
 
-    const currentQty = state.cart.get(state.activeProductId) || 0;
-    const nextQty = currentQty + state.modalQuantity;
-    state.cart.set(state.activeProductId, nextQty);
+    const productId = state.activeProductId;
+    const currentQty = state.cart.get(productId) || 0;
+    const nextQty = Math.min(currentQty + state.modalQuantity, 99);
+    state.cart.set(productId, nextQty);
 
     updateHeaderCartUI();
     updateModalCartStatus();
@@ -323,9 +558,12 @@
       addToCartBtn.classList.remove("is-confirmed");
       addToCartBtn.textContent = "Add to Inquiry / Cart";
     }, 1500);
+
+    await persistCartItem(productId, nextQty);
   }
 
   function renderCartModal() {
+    updateCartSyncStatusUI();
     cartItemsList.innerHTML = "";
     let totalQty = 0;
     let totalAmount = 0;
@@ -351,15 +589,40 @@
       meta.className = "cart-item-meta";
       meta.textContent = `${qty} \u00d7 ${formatPrice(product.price)} = ${formatPrice(product.price * qty)}`;
 
+      const controls = document.createElement("div");
+      controls.className = "cart-item-controls";
+
+      const decBtn = document.createElement("button");
+      decBtn.type = "button";
+      decBtn.className = "cart-mini-btn";
+      decBtn.dataset.action = "dec";
+      decBtn.dataset.productId = String(product.id);
+      decBtn.setAttribute("aria-label", `Decrease quantity of ${product.title}`);
+      decBtn.textContent = "\u2212";
+
+      const qtySpan = document.createElement("span");
+      qtySpan.className = "cart-mini-qty";
+      qtySpan.textContent = String(qty);
+
+      const incBtn = document.createElement("button");
+      incBtn.type = "button";
+      incBtn.className = "cart-mini-btn";
+      incBtn.dataset.action = "inc";
+      incBtn.dataset.productId = String(product.id);
+      incBtn.setAttribute("aria-label", `Increase quantity of ${product.title}`);
+      incBtn.textContent = "+";
+
       const removeBtn = document.createElement("button");
       removeBtn.type = "button";
       removeBtn.className = "cart-item-remove";
-      removeBtn.dataset.removeId = String(product.id);
+      removeBtn.dataset.action = "remove";
+      removeBtn.dataset.productId = String(product.id);
       removeBtn.setAttribute("aria-label", `Remove ${product.title}`);
       removeBtn.textContent = "Remove";
 
       info.append(name, meta);
-      li.append(info, removeBtn);
+      controls.append(decBtn, qtySpan, incBtn, removeBtn);
+      li.append(info, controls);
       cartItemsList.appendChild(li);
     }
 
@@ -429,6 +692,19 @@
   }
 
   // Event Listeners
+  headerSignoutBtn.addEventListener("click", async () => {
+    await supabase.auth.signOut();
+    state.session = null;
+    state.profileName = "";
+    state.cart = readGuestCart();
+    updateHeaderAuthUI();
+    updateHeaderCartUI();
+    renderProducts();
+    if (!cartModal.hidden) {
+      renderCartModal();
+    }
+  });
+
   searchInput.addEventListener("input", (event) => {
     state.searchQuery = event.target.value;
     clearSearchBtn.hidden = state.searchQuery.length === 0;
@@ -500,21 +776,41 @@
     }
   });
 
-  cartItemsList.addEventListener("click", (event) => {
-    const removeBtn = event.target.closest(".cart-item-remove");
-    if (!removeBtn) return;
+  cartItemsList.addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-action]");
+    if (!btn) return;
 
-    state.cart.delete(Number(removeBtn.dataset.removeId));
+    const action = btn.dataset.action;
+    const productId = Number(btn.dataset.productId);
+    const currentQty = state.cart.get(productId) || 0;
+    let nextQty = currentQty;
+
+    if (action === "remove") {
+      nextQty = 0;
+    } else if (action === "dec") {
+      nextQty = currentQty - 1;
+    } else if (action === "inc") {
+      nextQty = Math.min(currentQty + 1, 99);
+    }
+
+    if (nextQty <= 0) {
+      state.cart.delete(productId);
+    } else {
+      state.cart.set(productId, nextQty);
+    }
+
     updateHeaderCartUI();
     renderCartModal();
     renderProducts();
+    await persistCartItem(productId, nextQty);
   });
 
-  clearCartBtn.addEventListener("click", () => {
+  clearCartBtn.addEventListener("click", async () => {
     state.cart.clear();
     updateHeaderCartUI();
     renderCartModal();
     renderProducts();
+    await persistClearCart();
   });
 
   document.addEventListener("keydown", (event) => {
@@ -533,7 +829,23 @@
     }
   });
 
-  // Initial Render
-  updateHeaderCartUI();
-  loadProducts();
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const prevUserId = state.session && state.session.user && state.session.user.id;
+    const nextUserId = session && session.user && session.user.id;
+    state.session = session;
+    if (prevUserId !== nextUserId) {
+      loadUserProfileAndCart(session);
+    } else {
+      updateHeaderAuthUI();
+    }
+  });
+
+  // Boot
+  (async () => {
+    updateHeaderCartUI();
+    await loadProducts();
+    const { data } = await supabase.auth.getSession();
+    state.session = data.session;
+    await loadUserProfileAndCart(data.session);
+  })();
 })();

@@ -37,16 +37,18 @@
       <p class="admin-muted">Connecting to Supabase Authentication.</p>
     </section>
 
-    <!-- Admin Login -->
+    <!-- Admin Login (Granted Admin Accounts Only) -->
     <section id="auth-section" class="admin-card admin-card--centered" hidden>
-      <h2 class="admin-card-title">Admin Sign In</h2>
+      <span class="category-tag category-tag--admin">Restricted</span>
+      <h2 class="admin-card-title">Admin Login</h2>
       <p class="admin-muted">
-        Sign in with your Supabase administrator account to add, edit, or remove products.
+        Login only for administrator accounts granted access in Supabase. Looking for a customer account?
+        <a href="login.html">Go to Client Login / Sign Up</a>.
       </p>
 
       <form id="login-form" class="admin-form" novalidate>
         <div class="form-field">
-          <label for="login-email">Email Address</label>
+          <label for="login-email">Admin Email</label>
           <input
             type="email"
             id="login-email"
@@ -63,34 +65,32 @@
             id="login-password"
             required
             autocomplete="current-password"
-            placeholder="Enter your password"
+            placeholder="Enter admin password"
           />
         </div>
 
         <p id="auth-error" class="form-feedback form-feedback--error" role="alert" hidden></p>
 
         <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full">
-          Sign In
+          Admin Log In
         </button>
       </form>
     </section>
 
     <!-- Signed-in user without admin role -->
     <section id="not-admin-section" class="admin-card admin-card--centered" hidden>
-      <h2 class="admin-card-title">Admin Role Required</h2>
+      <span class="category-tag category-tag--admin">Access Denied</span>
+      <h2 class="admin-card-title">Administrator Privileges Required</h2>
       <p class="admin-muted">
-        You are signed in as <strong id="non-admin-email"></strong>, but this account does not have the
-        <code>admin</code> role in Supabase <code>app_metadata</code> yet.
+        You are currently signed in as <strong id="non-admin-email"></strong>, which is a client account without
+        admin access granted in Supabase.
       </p>
-      <p class="admin-muted">
-        Run this SQL snippet in your Supabase SQL Editor to grant admin access, then click Refresh Permissions:
-      </p>
-      <pre id="promote-sql-preview" class="code-snippet"></pre>
       <div class="admin-inline-actions">
-        <button type="button" id="copy-sql-btn" class="btn btn-secondary">Copy SQL</button>
-        <button type="button" id="refresh-session-btn" class="btn btn-primary">Refresh Permissions</button>
+        <a href="index.html" class="btn btn-primary">Go to Client Storefront</a>
+        <button type="button" id="refresh-session-btn" class="btn btn-secondary">Refresh Permissions</button>
+        <button type="button" id="not-admin-signout-btn" class="btn btn-secondary">Sign Out</button>
       </div>
-      <p id="copy-sql-status" class="form-feedback form-feedback--success" aria-live="polite" hidden></p>
+      <p id="refresh-status" class="form-feedback" aria-live="polite" hidden></p>
     </section>
 
     <!-- Authenticated Admin Dashboard -->

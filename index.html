@@ -21,7 +21,12 @@
         </div>
 
         <div class="header-actions">
-          <a href="admin.html" class="header-admin-link">Admin</a>
+          <a href="login.html" id="header-login-link" class="header-admin-link">Login</a>
+          <span id="header-user-pill" class="header-user-pill" hidden></span>
+          <a href="admin.html" id="header-admin-portal-link" class="header-admin-link" hidden>Admin Portal</a>
+          <button type="button" id="header-signout-btn" class="header-admin-link header-signout-btn" hidden>
+            Sign Out
+          </button>
           <button
             type="button"
             id="cart-summary-btn"
@@ -224,6 +229,7 @@
       <div class="cart-modal-content">
         <h2 id="cart-modal-title" class="modal-title">Inquiry / Cart Summary</h2>
         <p class="cart-modal-subtitle">Review your selected items and quantities.</p>
+        <p id="cart-sync-status" class="cart-sync-status"></p>
 
         <ul id="cart-items-list" class="cart-items-list"></ul>
 

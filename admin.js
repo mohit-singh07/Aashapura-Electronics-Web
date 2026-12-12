@@ -36,10 +36,9 @@
   const authError = document.getElementById("auth-error");
 
   const nonAdminEmail = document.getElementById("non-admin-email");
-  const promoteSqlPreview = document.getElementById("promote-sql-preview");
-  const copySqlBtn = document.getElementById("copy-sql-btn");
   const refreshSessionBtn = document.getElementById("refresh-session-btn");
-  const copySqlStatus = document.getElementById("copy-sql-status");
+  const notAdminSignoutBtn = document.getElementById("not-admin-signout-btn");
+  const refreshStatus = document.getElementById("refresh-status");
 
   const formHeading = document.getElementById("form-heading");
   const cancelEditBtn = document.getElementById("cancel-edit-btn");
@@ -405,12 +404,9 @@
     }
 
     if (!isAdminUser(session)) {
-      const email = (session.user && session.user.email) || "your-email@example.com";
+      const email = (session.user && session.user.email) || "your account";
       nonAdminEmail.textContent = email;
-      const escapedEmail = email.replace(/'/g, "''");
-      promoteSqlPreview.textContent =
-        `update auth.users\nset raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb\nwhere email = '${escapedEmail}';`;
-      copySqlStatus.hidden = true;
+      refreshStatus.hidden = true;
       showAuthView("not-admin");
       return;
     }
@@ -450,37 +446,36 @@
       authError.hidden = false;
     } finally {
       loginSubmitBtn.disabled = false;
-      loginSubmitBtn.textContent = "Sign In";
+      loginSubmitBtn.textContent = "Admin Log In";
     }
   });
 
-  signOutBtn.addEventListener("click", async () => {
+  async function handleSignOut() {
     await supabase.auth.signOut();
     resetProductForm();
     await syncSessionUI(null);
-  });
+  }
 
-  copySqlBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(promoteSqlPreview.textContent);
-      copySqlStatus.textContent = "SQL copied to clipboard.";
-      copySqlStatus.hidden = false;
-    } catch {
-      copySqlStatus.textContent = "Select and copy the SQL snippet above.";
-      copySqlStatus.hidden = false;
-    }
-  });
+  signOutBtn.addEventListener("click", handleSignOut);
+  notAdminSignoutBtn.addEventListener("click", handleSignOut);
 
   refreshSessionBtn.addEventListener("click", async () => {
     refreshSessionBtn.disabled = true;
-    refreshSessionBtn.textContent = "Refreshing...";
+    refreshSessionBtn.textContent = "Checking...";
+    refreshStatus.hidden = true;
     try {
       const { data, error } = await supabase.auth.refreshSession();
       if (error) throw error;
       await syncSessionUI(data.session);
+      if (data.session && !isAdminUser(data.session)) {
+        refreshStatus.textContent = "Admin role is still not granted on this account in Supabase.";
+        refreshStatus.className = "form-feedback form-feedback--error";
+        refreshStatus.hidden = false;
+      }
     } catch (err) {
-      copySqlStatus.textContent = (err && err.message) || "Could not refresh session.";
-      copySqlStatus.hidden = false;
+      refreshStatus.textContent = (err && err.message) || "Could not refresh session.";
+      refreshStatus.className = "form-feedback form-feedback--error";
+      refreshStatus.hidden = false;
     } finally {
       refreshSessionBtn.disabled = false;
       refreshSessionBtn.textContent = "Refresh Permissions";
