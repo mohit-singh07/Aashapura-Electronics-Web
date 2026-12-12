@@ -20,20 +20,23 @@
           </div>
         </div>
 
-        <button
-          type="button"
-          id="cart-summary-btn"
-          class="cart-pill"
-          aria-live="polite"
-          aria-label="Inquiry and cart item count: 0 items"
-        >
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7V5a3 3 0 0 1 6 0v2" />
-          </svg>
-          <span>Inquiry / Cart</span>
-          <span id="header-cart-count" class="cart-badge">0</span>
-        </button>
+        <div class="header-actions">
+          <a href="admin.html" class="header-admin-link">Admin</a>
+          <button
+            type="button"
+            id="cart-summary-btn"
+            class="cart-pill"
+            aria-live="polite"
+            aria-label="Inquiry and cart item count: 0 items"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7V5a3 3 0 0 1 6 0v2" />
+            </svg>
+            <span>Inquiry / Cart</span>
+            <span id="header-cart-count" class="cart-badge">0</span>
+          </button>
+        </div>
       </div>
 
       <div class="header-controls">
@@ -85,11 +88,24 @@
   <main id="catalogue-main" class="container main-content">
     <div class="catalogue-toolbar">
       <p id="results-status" class="results-status" aria-live="polite">
-        Showing 8 of 8 products
+        Loading catalogue...
       </p>
     </div>
 
     <section aria-label="Product catalogue">
+      <div id="catalogue-loading" class="catalogue-state" aria-live="polite">
+        <p class="empty-title">Loading products from catalogue...</p>
+        <p class="empty-subtitle">Fetching the latest electrical appliances and specifications.</p>
+      </div>
+
+      <div id="catalogue-error" class="empty-state" hidden>
+        <p class="empty-title">Unable to load products</p>
+        <p id="catalogue-error-msg" class="empty-subtitle">Please check your internet connection and try again.</p>
+        <button type="button" id="retry-load-btn" class="btn btn-secondary">
+          Retry
+        </button>
+      </div>
+
       <div id="product-grid" class="product-grid"></div>
 
       <div id="empty-state" class="empty-state" hidden>
@@ -233,6 +249,8 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

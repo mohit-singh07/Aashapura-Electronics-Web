@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Aashapura Electrics &amp; Electronics</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#admin-main">Skip to admin workspace</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AE</span>
+          <div>
+            <h1 class="shop-name">Aashapura Electrics &amp; Electronics</h1>
+            <p class="shop-tagline">Catalogue Admin Portal</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <a href="index.html" class="btn btn-secondary">View Storefront</a>
+          <button type="button" id="sign-out-btn" class="btn btn-secondary" hidden>
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="admin-main" class="container main-content">
+    <!-- Loading Session -->
+    <section id="auth-loading" class="admin-card admin-card--centered" aria-live="polite">
+      <h2 class="admin-card-title">Checking session...</h2>
+      <p class="admin-muted">Connecting to Supabase Authentication.</p>
+    </section>
+
+    <!-- Admin Login -->
+    <section id="auth-section" class="admin-card admin-card--centered" hidden>
+      <h2 class="admin-card-title">Admin Sign In</h2>
+      <p class="admin-muted">
+        Sign in with your Supabase administrator account to add, edit, or remove products.
+      </p>
+
+      <form id="login-form" class="admin-form" novalidate>
+        <div class="form-field">
+          <label for="login-email">Email Address</label>
+          <input
+            type="email"
+            id="login-email"
+            required
+            autocomplete="email"
+            placeholder="admin@aashapuraelectrics.com"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password"
+          />
+        </div>
+
+        <p id="auth-error" class="form-feedback form-feedback--error" role="alert" hidden></p>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full">
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <!-- Signed-in user without admin role -->
+    <section id="not-admin-section" class="admin-card admin-card--centered" hidden>
+      <h2 class="admin-card-title">Admin Role Required</h2>
+      <p class="admin-muted">
+        You are signed in as <strong id="non-admin-email"></strong>, but this account does not have the
+        <code>admin</code> role in Supabase <code>app_metadata</code> yet.
+      </p>
+      <p class="admin-muted">
+        Run this SQL snippet in your Supabase SQL Editor to grant admin access, then click Refresh Permissions:
+      </p>
+      <pre id="promote-sql-preview" class="code-snippet"></pre>
+      <div class="admin-inline-actions">
+        <button type="button" id="copy-sql-btn" class="btn btn-secondary">Copy SQL</button>
+        <button type="button" id="refresh-session-btn" class="btn btn-primary">Refresh Permissions</button>
+      </div>
+      <p id="copy-sql-status" class="form-feedback form-feedback--success" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- Authenticated Admin Dashboard -->
+    <section id="dashboard-section" class="admin-layout" hidden>
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div>
+            <h2 id="form-heading" class="admin-card-title">Add New Product</h2>
+            <p class="admin-muted">
+              Supported categories: Fans, TV, Speakers, Appliances (no refrigerators or ACs).
+            </p>
+          </div>
+          <button type="button" id="cancel-edit-btn" class="btn btn-secondary" hidden>
+            Cancel Edit
+          </button>
+        </div>
+
+        <form id="product-form" class="admin-form" novalidate>
+          <input type="hidden" id="product-id" value="" />
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="product-title">Product Title <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="product-title"
+                required
+                placeholder="e.g., 1200mm Remote BLDC Ceiling Fan"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="product-sku">SKU <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="product-sku"
+                required
+                placeholder="e.g., AE-FN-103"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="product-category">Category <span aria-hidden="true">*</span></label>
+              <select id="product-category" required>
+                <option value="Fans">Fans</option>
+                <option value="TV">TV</option>
+                <option value="Speakers">Speakers</option>
+                <option value="Appliances">Appliances</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="product-price">Price (INR &#8377;) <span aria-hidden="true">*</span></label>
+              <input
+                type="number"
+                id="product-price"
+                min="0"
+                step="1"
+                required
+                placeholder="e.g., 3499"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="product-description">Description <span aria-hidden="true">*</span></label>
+            <textarea
+              id="product-description"
+              rows="3"
+              required
+              placeholder="Describe key features, wattage, dimensions, and warranty..."
+            ></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="product-highlights">Highlights (one bullet per line)</label>
+            <textarea
+              id="product-highlights"
+              rows="3"
+              placeholder="100% copper motor winding&#10;2-year manufacturer warranty&#10;Low power consumption"
+            ></textarea>
+          </div>
+
+          <div class="form-grid form-grid--image">
+            <div class="form-field">
+              <label for="product-image-file">Upload Product Photo (optional, max 5 MB)</label>
+              <input
+                type="file"
+                id="product-image-file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+              />
+              <span class="field-hint">Uploads directly to Supabase Storage (<code>product-images</code>).</span>
+            </div>
+
+            <div class="form-field">
+              <label for="product-image-url">Or Image URL (leave blank for category icon)</label>
+              <input
+                type="url"
+                id="product-image-url"
+                placeholder="https://..."
+              />
+            </div>
+          </div>
+
+          <div class="image-preview-box">
+            <img id="product-image-preview" src="" alt="Product preview" />
+            <div class="image-preview-meta">
+              <strong>Image Preview</strong>
+              <span id="image-preview-caption" class="admin-muted">Uses default category artwork if left blank.</span>
+            </div>
+          </div>
+
+          <p id="form-feedback" class="form-feedback" role="status" aria-live="polite" hidden></p>
+
+          <div class="admin-form-actions">
+            <button type="submit" id="save-product-btn" class="btn btn-primary">
+              Add Product
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div>
+            <h2 class="admin-card-title">Catalogue Inventory</h2>
+            <p id="inventory-count" class="admin-muted">Loading products...</p>
+          </div>
+          <div class="admin-filter-wrap">
+            <label for="admin-search" class="sr-only">Filter inventory</label>
+            <input
+              type="search"
+              id="admin-search"
+              class="admin-search-input"
+              placeholder="Filter items..."
+            />
+          </div>
+        </div>
+
+        <div id="inventory-list" class="inventory-list"></div>
+        <p id="inventory-empty" class="admin-muted" hidden>No products match your filter.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Aashapura Electrics &amp; Electronics. Admin Portal.</p>
+      <p class="footer-note">Connected to Supabase Postgres, Auth &amp; Storage.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
