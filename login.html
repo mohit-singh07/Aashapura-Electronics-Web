@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login — Aashapura Electrics &amp; Electronics</title>
+  <title>Client Login — Aashapura Electrics &amp; Electronics</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -13,11 +13,9 @@
     <div class="container header-inner">
       <div class="header-top">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">AE</span>
-          <div>
-            <h1 class="shop-name">Aashapura Electrics &amp; Electronics</h1>
-            <p class="shop-tagline">Client Account &amp; Admin Access</p>
-          </div>
+          <a href="index.html" class="brand-logo-link" aria-label="Aashapura Electrics &amp; Electronics Home">
+            <img src="logo.png" alt="Aashapura Electrics &amp; Electronics" class="brand-logo" />
+          </a>
         </div>
 
         <div class="header-actions">
@@ -28,151 +26,242 @@
   </header>
 
   <main id="login-main" class="container main-content">
-    <div class="portal-intro">
-      <h2 class="portal-heading">Account &amp; Portal Access</h2>
-      <p class="admin-muted">
-        Choose <strong>Client Account</strong> to sign up or log in and save your inquiry cart, or use
-        <strong>Admin Login</strong> if your account has been granted administrator access in Supabase.
-      </p>
-    </div>
+    <section class="admin-card admin-card--centered auth-panel" aria-labelledby="client-section-title">
+      <div class="auth-panel-header">
+        <span class="category-tag">Customer</span>
+        <h2 id="client-section-title" class="admin-card-title">Client Account</h2>
+        <p class="admin-muted">
+          Log in or create a free account to save your details and keep your inquiry cart synced across visits.
+        </p>
+      </div>
 
-    <div class="auth-split-grid">
-      <!-- SECTION 1: CLIENT (LOGIN + SIGN UP) -->
-      <section class="admin-card auth-panel" aria-labelledby="client-section-title">
-        <div class="auth-panel-header">
-          <span class="category-tag">Customer</span>
-          <h3 id="client-section-title" class="admin-card-title">Client Account</h3>
-          <p class="admin-muted">
-            Log in or create a free account to save your details and keep your cart synced across visits.
-          </p>
+      <!-- Already signed in as Client -->
+      <div id="client-signed-in-box" class="signed-in-box" hidden>
+        <p class="signed-in-label">Signed in as</p>
+        <p id="client-signed-in-identity" class="signed-in-identity"></p>
+        <div class="admin-inline-actions">
+          <a href="index.html" class="btn btn-primary">Go to Storefront &amp; Cart</a>
+          <button type="button" id="client-signout-btn" class="btn btn-secondary">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Password Recovery (when arriving from reset email link) -->
+      <form id="client-recovery-form" class="admin-form" novalidate hidden>
+        <p class="admin-muted">
+          Enter a new password for your client account below.
+        </p>
+
+        <div class="form-field">
+          <label for="recovery-password">New Password <span aria-hidden="true">*</span></label>
+          <input
+            type="password"
+            id="recovery-password"
+            minlength="6"
+            required
+            autocomplete="new-password"
+            placeholder="Minimum 6 characters"
+          />
         </div>
 
-        <!-- Already signed in as Client -->
-        <div id="client-signed-in-box" class="signed-in-box" hidden>
-          <p class="signed-in-label">Signed in as</p>
-          <p id="client-signed-in-identity" class="signed-in-identity"></p>
-          <div class="admin-inline-actions">
-            <a href="index.html" class="btn btn-primary">Go to Storefront &amp; Cart</a>
-            <button type="button" id="client-signout-btn" class="btn btn-secondary">Sign Out</button>
-          </div>
+        <div class="form-field">
+          <label for="recovery-password-confirm">Confirm New Password <span aria-hidden="true">*</span></label>
+          <input
+            type="password"
+            id="recovery-password-confirm"
+            minlength="6"
+            required
+            autocomplete="new-password"
+            placeholder="Re-enter new password"
+          />
         </div>
 
-        <!-- Client Tabs + Forms -->
-        <div id="client-auth-box">
-          <div class="auth-tabs" role="tablist" aria-label="Client authentication mode">
-            <button
-              type="button"
-              id="client-tab-login"
-              class="auth-tab is-active"
-              role="tab"
-              aria-selected="true"
-              aria-controls="client-login-form"
-            >
-              Log In
-            </button>
-            <button
-              type="button"
-              id="client-tab-signup"
-              class="auth-tab"
-              role="tab"
-              aria-selected="false"
-              aria-controls="client-signup-form"
-            >
-              Sign Up
-            </button>
+        <p id="recovery-feedback" class="form-feedback" role="status" aria-live="polite" hidden></p>
+
+        <button type="submit" id="recovery-submit-btn" class="btn btn-primary btn-full">
+          Update Password
+        </button>
+      </form>
+
+      <!-- Client Tabs + Forms -->
+      <div id="client-auth-box">
+        <div class="auth-tabs" role="tablist" aria-label="Client authentication mode">
+          <button
+            type="button"
+            id="client-tab-login"
+            class="auth-tab is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="client-login-form"
+          >
+            Log In
+          </button>
+          <button
+            type="button"
+            id="client-tab-signup"
+            class="auth-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="client-signup-form"
+          >
+            Sign Up
+          </button>
+        </div>
+
+        <!-- Client Login Form -->
+        <form id="client-login-form" class="admin-form" novalidate>
+          <div class="form-field">
+            <label for="client-login-email">Email Address</label>
+            <input
+              type="email"
+              id="client-login-email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
           </div>
 
-          <!-- Client Login Form -->
-          <form id="client-login-form" class="admin-form" novalidate>
-            <div class="form-field">
-              <label for="client-login-email">Email Address</label>
-              <input
-                type="email"
-                id="client-login-email"
-                required
-                autocomplete="email"
-                placeholder="you@example.com"
-              />
-            </div>
-
-            <div class="form-field">
+          <div class="form-field">
+            <div class="field-label-row">
               <label for="client-login-password">Password</label>
-              <input
-                type="password"
-                id="client-login-password"
-                required
-                autocomplete="current-password"
-                placeholder="Enter your password"
-              />
+              <button type="button" id="forgot-password-btn" class="text-link-btn">
+                Forgot password?
+              </button>
             </div>
+            <input
+              type="password"
+              id="client-login-password"
+              required
+              autocomplete="current-password"
+              placeholder="Enter your password"
+            />
+          </div>
 
-            <p id="client-login-feedback" class="form-feedback" role="alert" hidden></p>
+          <p id="client-login-feedback" class="form-feedback" role="alert" hidden></p>
 
-            <button type="submit" id="client-login-btn" class="btn btn-primary btn-full">
-              Client Log In
-            </button>
-          </form>
+          <button type="submit" id="client-login-btn" class="btn btn-primary btn-full">
+            Client Log In
+          </button>
+        </form>
 
-          <!-- Client Sign Up Form -->
-          <form id="client-signup-form" class="admin-form" novalidate hidden>
-            <div class="form-field">
-              <label for="client-signup-name">Full Name <span aria-hidden="true">*</span></label>
-              <input
-                type="text"
-                id="client-signup-name"
-                required
-                autocomplete="name"
-                placeholder="e.g., Rahul Sharma"
-              />
-            </div>
+        <!-- Client Forgot Password Form -->
+        <form id="client-forgot-form" class="admin-form" novalidate hidden>
+          <p class="admin-muted">
+            Enter your registered email address and we will send you a password reset link.
+          </p>
 
-            <div class="form-field">
-              <label for="client-signup-phone">Phone Number (optional)</label>
-              <input
-                type="tel"
-                id="client-signup-phone"
-                autocomplete="tel"
-                placeholder="e.g., +91 98765 43210"
-              />
-            </div>
+          <div class="form-field">
+            <label for="forgot-email">Email Address</label>
+            <input
+              type="email"
+              id="forgot-email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
 
-            <div class="form-field">
-              <label for="client-signup-email">Email Address <span aria-hidden="true">*</span></label>
-              <input
-                type="email"
-                id="client-signup-email"
-                required
-                autocomplete="email"
-                placeholder="you@example.com"
-              />
-            </div>
+          <p id="forgot-feedback" class="form-feedback" role="status" aria-live="polite" hidden></p>
 
-            <div class="form-field">
-              <label for="client-signup-password">Password <span aria-hidden="true">*</span></label>
-              <input
-                type="password"
-                id="client-signup-password"
-                minlength="6"
-                required
-                autocomplete="new-password"
-                placeholder="Minimum 6 characters"
-              />
-            </div>
+          <button type="submit" id="forgot-submit-btn" class="btn btn-primary btn-full">
+            Send Reset Link
+          </button>
 
-            <p id="client-signup-feedback" class="form-feedback" role="status" aria-live="polite" hidden></p>
+          <button type="button" id="back-to-login-btn" class="btn btn-secondary btn-full">
+            Back to Log In
+          </button>
+        </form>
 
-            <button type="submit" id="client-signup-btn" class="btn btn-primary btn-full">
-              Create Client Account
-            </button>
-          </form>
-        </div>
-      </section>
+        <!-- Client Sign Up Form -->
+        <form id="client-signup-form" class="admin-form" novalidate hidden>
+          <div class="form-field">
+            <label for="client-signup-name">Full Name <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="client-signup-name"
+              required
+              autocomplete="name"
+              placeholder="e.g., Rahul Sharma"
+            />
+          </div>
 
-      <!-- SECTION 2: ADMIN (LOGIN ONLY — GRANTED VIA SUPABASE) -->
-      <section class="admin-card auth-panel auth-panel--admin" aria-labelledby="admin-section-title">
+          <div class="form-field">
+            <label for="client-signup-phone">Phone Number (optional)</label>
+            <input
+              type="tel"
+              id="client-signup-phone"
+              autocomplete="tel"
+              placeholder="e.g., +91 98765 43210"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="client-signup-email">Email Address <span aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="client-signup-email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="client-signup-password">Password <span aria-hidden="true">*</span></label>
+            <input
+              type="password"
+              id="client-signup-password"
+              minlength="6"
+              required
+              autocomplete="new-password"
+              placeholder="Minimum 6 characters"
+            />
+          </div>
+
+          <p id="client-signup-feedback" class="form-feedback" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" id="client-signup-btn" class="btn btn-primary btn-full">
+            Create Client Account
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 Aashapura Electrics &amp; Electronics. All rights reserved.</p>
+      <div class="footer-actions">
+        <span class="footer-note">Secured by Supabase Authentication.</span>
+        <button type="button" id="footer-admin-modal-btn" class="text-link-btn">
+          Admin Login
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Admin Login Pop-up Modal (Granted Accounts Only) -->
+  <div
+    id="admin-login-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="admin-modal-title"
+    hidden
+  >
+    <div class="modal-dialog modal-dialog--compact" role="document">
+      <button
+        type="button"
+        id="admin-modal-close-btn"
+        class="modal-close-btn"
+        aria-label="Close admin login"
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+
+      <div class="cart-modal-content">
         <div class="auth-panel-header">
           <span class="category-tag category-tag--admin">Restricted</span>
-          <h3 id="admin-section-title" class="admin-card-title">Admin Login</h3>
+          <h2 id="admin-modal-title" class="modal-title">Admin Login</h2>
           <p class="admin-muted">
             Login only. Public sign-up is disabled—admin access must be granted directly in Supabase.
           </p>
@@ -196,7 +285,7 @@
               id="admin-login-email"
               required
               autocomplete="email"
-              placeholder="admin@aashapuraelectrics.com"
+              placeholder="Enter Admin Email"
             />
           </div>
 
@@ -216,21 +305,10 @@
           <button type="submit" id="admin-login-btn" class="btn btn-primary btn-full">
             Admin Log In
           </button>
-
-          <p class="field-hint">
-            Only Supabase users with <code>app_metadata.role = "admin"</code> can access the catalogue management portal.
-          </p>
         </form>
-      </section>
+      </div>
     </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>&copy; 2026 Aashapura Electrics &amp; Electronics. All rights reserved.</p>
-      <p class="footer-note">Secured by Supabase Authentication &amp; Row Level Security.</p>
-    </div>
-  </footer>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>

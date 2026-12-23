@@ -4,7 +4,7 @@
   const {
     getClient,
     formatPrice,
-    getProductImage
+    applyProductImage
   } = window.AppSupabase;
 
   const supabase = getClient();
@@ -40,7 +40,15 @@
   const searchInput = document.getElementById("search-input");
   const clearSearchBtn = document.getElementById("clear-search-btn");
   const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
+  const drawerFilterButtons = Array.from(document.querySelectorAll(".drawer-filter-btn"));
   const resetFiltersBtn = document.getElementById("reset-filters-btn");
+
+  const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+  const mobileActiveCat = document.getElementById("mobile-active-cat");
+  const mobileDrawerBackdrop = document.getElementById("mobile-drawer-backdrop");
+  const mobileCategoryDrawer = document.getElementById("mobile-category-drawer");
+  const mobileDrawerCloseBtn = document.getElementById("mobile-drawer-close-btn");
+  const drawerLoginLink = document.getElementById("drawer-login-link");
 
   const cartSummaryBtn = document.getElementById("cart-summary-btn");
   const headerCartCount = document.getElementById("header-cart-count");
@@ -150,6 +158,10 @@
       headerUserPill.textContent = "";
       headerAdminPortalLink.hidden = true;
       headerSignoutBtn.hidden = true;
+      if (drawerLoginLink) {
+        drawerLoginLink.href = "login.html";
+        drawerLoginLink.textContent = "Client Login / Sign Up";
+      }
       updateCartSyncStatusUI();
       return;
     }
@@ -160,12 +172,20 @@
     if (isAdminUser(user)) {
       headerUserPill.hidden = true;
       headerAdminPortalLink.hidden = false;
+      if (drawerLoginLink) {
+        drawerLoginLink.href = "admin.html";
+        drawerLoginLink.textContent = "Open Admin Portal";
+      }
     } else {
       const displayLabel = state.profileName || user.email || "Client";
       headerUserPill.textContent = displayLabel;
       headerUserPill.title = user.email || displayLabel;
       headerUserPill.hidden = false;
       headerAdminPortalLink.hidden = true;
+      if (drawerLoginLink) {
+        drawerLoginLink.href = "login.html";
+        drawerLoginLink.textContent = `Account (${displayLabel})`;
+      }
     }
 
     updateCartSyncStatusUI();
@@ -338,7 +358,7 @@
     media.className = "product-media";
 
     const img = document.createElement("img");
-    img.src = getProductImage(product);
+    applyProductImage(img, product);
     img.alt = product.title;
     img.loading = "lazy";
     media.appendChild(img);
@@ -493,7 +513,7 @@
     state.activeProductId = product.id;
     state.modalQuantity = 1;
 
-    modalImage.src = getProductImage(product);
+    applyProductImage(modalImage, product);
     modalImage.alt = product.title;
     modalCategory.textContent = product.category;
     modalSku.textContent = product.sku;
@@ -676,19 +696,67 @@
     }
   }
 
-  function resetAllFilters() {
-    state.searchQuery = "";
-    state.activeCategory = "All";
-    searchInput.value = "";
-    clearSearchBtn.hidden = true;
+  function setActiveCategory(category) {
+    const selected = category || "All";
+    state.activeCategory = selected;
 
     filterButtons.forEach((btn) => {
-      const isAll = btn.dataset.category === "All";
-      btn.classList.toggle("is-active", isAll);
-      btn.setAttribute("aria-pressed", String(isAll));
+      const isActive = btn.dataset.category === selected;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
 
+    drawerFilterButtons.forEach((btn) => {
+      const isActive = btn.dataset.category === selected;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    });
+
+    if (mobileActiveCat) {
+      mobileActiveCat.textContent = selected;
+    }
+
     renderProducts();
+  }
+
+  function openMobileDrawer() {
+    lastFocusedElement = mobileMenuBtn || document.activeElement;
+    mobileDrawerBackdrop.hidden = false;
+    mobileCategoryDrawer.hidden = false;
+    document.body.classList.add("modal-open");
+    mobileMenuBtn.setAttribute("aria-expanded", "true");
+
+    requestAnimationFrame(() => {
+      mobileDrawerBackdrop.classList.add("is-open");
+      mobileCategoryDrawer.classList.add("is-open");
+      mobileDrawerCloseBtn.focus();
+    });
+  }
+
+  function closeMobileDrawer() {
+    if (mobileCategoryDrawer.hidden) return;
+    mobileDrawerBackdrop.classList.remove("is-open");
+    mobileCategoryDrawer.classList.remove("is-open");
+    mobileMenuBtn.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("modal-open");
+
+    setTimeout(() => {
+      if (!mobileCategoryDrawer.classList.contains("is-open")) {
+        mobileDrawerBackdrop.hidden = true;
+        mobileCategoryDrawer.hidden = true;
+      }
+    }, 220);
+
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+      lastFocusedElement.focus();
+    }
+  }
+
+  function resetAllFilters() {
+    state.searchQuery = "";
+    searchInput.value = "";
+    clearSearchBtn.hidden = true;
+    setActiveCategory("All");
   }
 
   // Event Listeners
@@ -721,18 +789,20 @@
 
   filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      const selected = button.dataset.category || "All";
-      state.activeCategory = selected;
-
-      filterButtons.forEach((btn) => {
-        const isActive = btn === button;
-        btn.classList.toggle("is-active", isActive);
-        btn.setAttribute("aria-pressed", String(isActive));
-      });
-
-      renderProducts();
+      setActiveCategory(button.dataset.category || "All");
     });
   });
+
+  drawerFilterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      setActiveCategory(button.dataset.category || "All");
+      closeMobileDrawer();
+    });
+  });
+
+  mobileMenuBtn.addEventListener("click", openMobileDrawer);
+  mobileDrawerCloseBtn.addEventListener("click", closeMobileDrawer);
+  mobileDrawerBackdrop.addEventListener("click", closeMobileDrawer);
 
   resetFiltersBtn.addEventListener("click", resetAllFilters);
   retryLoadBtn.addEventListener("click", loadProducts);
@@ -825,6 +895,12 @@
         closeCartModal();
       } else {
         trapModalFocus(cartModal, event);
+      }
+    } else if (!mobileCategoryDrawer.hidden) {
+      if (event.key === "Escape") {
+        closeMobileDrawer();
+      } else {
+        trapModalFocus(mobileCategoryDrawer, event);
       }
     }
   });

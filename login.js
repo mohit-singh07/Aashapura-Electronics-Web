@@ -4,7 +4,7 @@
   const { getClient } = window.AppSupabase;
   const supabase = getClient();
 
-  // DOM References
+  // Client DOM References
   const clientSignedInBox = document.getElementById("client-signed-in-box");
   const clientSignedInIdentity = document.getElementById("client-signed-in-identity");
   const clientSignoutBtn = document.getElementById("client-signout-btn");
@@ -13,12 +13,25 @@
   const clientTabLogin = document.getElementById("client-tab-login");
   const clientTabSignup = document.getElementById("client-tab-signup");
   const clientLoginForm = document.getElementById("client-login-form");
+  const clientForgotForm = document.getElementById("client-forgot-form");
   const clientSignupForm = document.getElementById("client-signup-form");
+  const clientRecoveryForm = document.getElementById("client-recovery-form");
 
   const clientLoginEmail = document.getElementById("client-login-email");
   const clientLoginPassword = document.getElementById("client-login-password");
   const clientLoginBtn = document.getElementById("client-login-btn");
   const clientLoginFeedback = document.getElementById("client-login-feedback");
+  const forgotPasswordBtn = document.getElementById("forgot-password-btn");
+
+  const forgotEmail = document.getElementById("forgot-email");
+  const forgotFeedback = document.getElementById("forgot-feedback");
+  const forgotSubmitBtn = document.getElementById("forgot-submit-btn");
+  const backToLoginBtn = document.getElementById("back-to-login-btn");
+
+  const recoveryPassword = document.getElementById("recovery-password");
+  const recoveryPasswordConfirm = document.getElementById("recovery-password-confirm");
+  const recoveryFeedback = document.getElementById("recovery-feedback");
+  const recoverySubmitBtn = document.getElementById("recovery-submit-btn");
 
   const clientSignupName = document.getElementById("client-signup-name");
   const clientSignupPhone = document.getElementById("client-signup-phone");
@@ -26,6 +39,11 @@
   const clientSignupPassword = document.getElementById("client-signup-password");
   const clientSignupBtn = document.getElementById("client-signup-btn");
   const clientSignupFeedback = document.getElementById("client-signup-feedback");
+
+  // Admin Modal DOM References
+  const footerAdminModalBtn = document.getElementById("footer-admin-modal-btn");
+  const adminLoginModal = document.getElementById("admin-login-modal");
+  const adminModalCloseBtn = document.getElementById("admin-modal-close-btn");
 
   const adminSignedInBox = document.getElementById("admin-signed-in-box");
   const adminSignedInEmail = document.getElementById("admin-signed-in-email");
@@ -35,6 +53,9 @@
   const adminLoginPassword = document.getElementById("admin-login-password");
   const adminLoginBtn = document.getElementById("admin-login-btn");
   const adminLoginFeedback = document.getElementById("admin-login-feedback");
+
+  let isRecoveryMode = false;
+  let lastFocusedElement = null;
 
   function isAdminUser(user) {
     return Boolean(user && user.app_metadata && user.app_metadata.role === "admin");
@@ -57,15 +78,20 @@
 
   function setClientMode(mode) {
     const isLogin = mode === "login";
-    clientTabLogin.classList.toggle("is-active", isLogin);
-    clientTabLogin.setAttribute("aria-selected", String(isLogin));
-    clientTabSignup.classList.toggle("is-active", !isLogin);
-    clientTabSignup.setAttribute("aria-selected", String(!isLogin));
+    const isSignup = mode === "signup";
+    const isForgot = mode === "forgot";
+
+    clientTabLogin.classList.toggle("is-active", isLogin || isForgot);
+    clientTabLogin.setAttribute("aria-selected", String(isLogin || isForgot));
+    clientTabSignup.classList.toggle("is-active", isSignup);
+    clientTabSignup.setAttribute("aria-selected", String(isSignup));
 
     clientLoginForm.hidden = !isLogin;
-    clientSignupForm.hidden = isLogin;
+    clientForgotForm.hidden = !isForgot;
+    clientSignupForm.hidden = !isSignup;
 
     showFeedback(clientLoginFeedback, "", "");
+    showFeedback(forgotFeedback, "", "");
     showFeedback(clientSignupFeedback, "", "");
   }
 
@@ -87,7 +113,16 @@
   }
 
   function syncSessionView(session) {
+    if (isRecoveryMode) {
+      clientSignedInBox.hidden = true;
+      clientAuthBox.hidden = true;
+      clientRecoveryForm.hidden = false;
+      return;
+    }
+
+    clientRecoveryForm.hidden = true;
     const user = session && session.user;
+
     if (!user) {
       clientSignedInBox.hidden = true;
       clientAuthBox.hidden = false;
@@ -116,9 +151,68 @@
     }
   }
 
-  // Client Tab Switching
+  // Admin Modal Helpers
+  function openAdminModal(triggerEl) {
+    lastFocusedElement = triggerEl || document.activeElement;
+    showFeedback(adminLoginFeedback, "", "");
+    adminLoginModal.hidden = false;
+    document.body.classList.add("modal-open");
+
+    if (!adminLoginForm.hidden) {
+      adminLoginEmail.focus();
+    } else {
+      adminModalCloseBtn.focus();
+    }
+  }
+
+  function closeAdminModal() {
+    if (adminLoginModal.hidden) return;
+    adminLoginModal.hidden = true;
+    document.body.classList.remove("modal-open");
+    showFeedback(adminLoginFeedback, "", "");
+
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+      lastFocusedElement.focus();
+    }
+  }
+
+  function trapModalFocus(modalEl, event) {
+    if (event.key !== "Tab") return;
+
+    const focusable = Array.from(
+      modalEl.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null);
+
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  // Client Tab Switching & Forgot Password
   clientTabLogin.addEventListener("click", () => setClientMode("login"));
   clientTabSignup.addEventListener("click", () => setClientMode("signup"));
+
+  forgotPasswordBtn.addEventListener("click", () => {
+    forgotEmail.value = clientLoginEmail.value.trim();
+    setClientMode("forgot");
+    forgotEmail.focus();
+  });
+
+  backToLoginBtn.addEventListener("click", () => {
+    setClientMode("login");
+    clientLoginEmail.focus();
+  });
 
   // Client Log In
   clientLoginForm.addEventListener("submit", async (event) => {
@@ -150,6 +244,90 @@
       );
       clientLoginBtn.disabled = false;
       clientLoginBtn.textContent = "Client Log In";
+    }
+  });
+
+  // Client Forgot Password -> Send Reset Email
+  clientForgotForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showFeedback(forgotFeedback, "", "");
+
+    const email = forgotEmail.value.trim();
+    if (!email) {
+      showFeedback(forgotFeedback, "Please enter your registered email address.", "error");
+      return;
+    }
+
+    forgotSubmitBtn.disabled = true;
+    forgotSubmitBtn.textContent = "Sending Reset Link...";
+
+    try {
+      const redirectTo = new URL("login.html", window.location.href).href;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+
+      showFeedback(
+        forgotFeedback,
+        "Password reset link sent! Check your email inbox (and spam folder) to set a new password.",
+        "success"
+      );
+    } catch (err) {
+      showFeedback(
+        forgotFeedback,
+        (err && err.message) || "Unable to send reset email. Please try again.",
+        "error"
+      );
+    } finally {
+      forgotSubmitBtn.disabled = false;
+      forgotSubmitBtn.textContent = "Send Reset Link";
+    }
+  });
+
+  // Password Recovery Submission (when returning via email reset link)
+  clientRecoveryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showFeedback(recoveryFeedback, "", "");
+
+    const newPassword = recoveryPassword.value;
+    const confirmPassword = recoveryPasswordConfirm.value;
+
+    if (newPassword.length < 6) {
+      showFeedback(recoveryFeedback, "Password must be at least 6 characters long.", "error");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      showFeedback(recoveryFeedback, "Passwords do not match.", "error");
+      return;
+    }
+
+    recoverySubmitBtn.disabled = true;
+    recoverySubmitBtn.textContent = "Updating Password...";
+
+    try {
+      const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+
+      isRecoveryMode = false;
+      showFeedback(
+        recoveryFeedback,
+        "Password updated! Redirecting to your storefront...",
+        "success"
+      );
+      if (data && data.user) {
+        await ensureClientProfile(data.user);
+      }
+      setTimeout(() => {
+        window.location.href = "index.html";
+      }, 1000);
+    } catch (err) {
+      showFeedback(
+        recoveryFeedback,
+        (err && err.message) || "Unable to update password. Please request a new reset link.",
+        "error"
+      );
+      recoverySubmitBtn.disabled = false;
+      recoverySubmitBtn.textContent = "Update Password";
     }
   });
 
@@ -206,7 +384,6 @@
         return;
       }
 
-      // Email confirmation required by Supabase Auth
       clientSignupForm.reset();
       showFeedback(
         clientSignupFeedback,
@@ -222,6 +399,25 @@
     } finally {
       clientSignupBtn.disabled = false;
       clientSignupBtn.textContent = "Create Client Account";
+    }
+  });
+
+  // Admin Modal Open/Close
+  footerAdminModalBtn.addEventListener("click", () => openAdminModal(footerAdminModalBtn));
+  adminModalCloseBtn.addEventListener("click", closeAdminModal);
+  adminLoginModal.addEventListener("click", (event) => {
+    if (event.target === adminLoginModal) {
+      closeAdminModal();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (!adminLoginModal.hidden) {
+      if (event.key === "Escape") {
+        closeAdminModal();
+      } else {
+        trapModalFocus(adminLoginModal, event);
+      }
     }
   });
 
@@ -271,6 +467,7 @@
 
   // Sign Out buttons
   async function handleSignOut() {
+    isRecoveryMode = false;
     await supabase.auth.signOut();
     syncSessionView(null);
   }
@@ -278,12 +475,18 @@
   clientSignoutBtn.addEventListener("click", handleSignOut);
   adminSignoutBtn.addEventListener("click", handleSignOut);
 
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      isRecoveryMode = true;
+    }
     syncSessionView(session);
   });
 
   // Initial check
   (async () => {
+    if (window.location.hash && window.location.hash.includes("type=recovery")) {
+      isRecoveryMode = true;
+    }
     const { data } = await supabase.auth.getSession();
     syncSessionView(data.session);
   })();

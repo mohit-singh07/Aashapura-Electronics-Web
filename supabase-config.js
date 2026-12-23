@@ -52,6 +52,7 @@
 
   function createPlaceholderImage({ bg, accent, label, glyph }) {
     const safeLabel = escapeXml(label);
+    const safeUpperLabel = escapeXml(String(label).toUpperCase());
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="${safeLabel}">
         <defs>
@@ -67,7 +68,7 @@
           ${glyph}
         </g>
         <text x="320" y="392" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#52525b">
-          ${safeLabel.toUpperCase()}
+          ${safeUpperLabel}
         </text>
       </svg>
     `.trim();
@@ -114,6 +115,22 @@
     return createPlaceholderImage(preset);
   }
 
+  function applyProductImage(imgEl, product) {
+    const fallback = createPlaceholderImage(
+      CATEGORY_FALLBACKS[product && product.category] || CATEGORY_FALLBACKS.Appliances
+    );
+    const primary = sanitizeImageUrl(product && product.image_url) || fallback;
+
+    imgEl.onerror = null;
+    if (primary !== fallback) {
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = fallback;
+      };
+    }
+    imgEl.src = primary;
+  }
+
   window.AppSupabase = {
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY,
@@ -122,6 +139,7 @@
     getClient,
     formatPrice,
     sanitizeImageUrl,
-    getProductImage
+    getProductImage,
+    applyProductImage
   };
 })();

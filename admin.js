@@ -7,7 +7,8 @@
     getClient,
     formatPrice,
     sanitizeImageUrl,
-    getProductImage
+    getProductImage,
+    applyProductImage
   } = window.AppSupabase;
 
   const supabase = getClient();
@@ -223,7 +224,7 @@
 
       const thumb = document.createElement("img");
       thumb.className = "inventory-thumb";
-      thumb.src = getProductImage(product);
+      applyProductImage(thumb, product);
       thumb.alt = product.title;
       thumb.loading = "lazy";
 
